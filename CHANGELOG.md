@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.0.1 - 2026-12-12
+### Fixed
+* Keep a JSON request body as text in `postData`, like a HAR saved from Chrome. Before, a JSON body was changed to name/value params, and data was lost: an empty array disappeared, an array became one param for each item, and a nested object became a value that is not a string. Now you can get the body that was sent from the HAR. URL-encoded forms still get params [#177](https://github.com/sitespeedio/chrome-har/pull/177).
+
 ## 2.0.0 - 2026-11-03
 ### Breaking
 * Node.js 22 or later is required. Node.js 18 and 20 are end of life [#167](https://github.com/sitespeedio/chrome-har/pull/167).

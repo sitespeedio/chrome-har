@@ -805,7 +805,7 @@ test('Keeps the URL as Chrome sent it', async t => {
 test('Does not use deprecated Node.js APIs', t => {
   const script = `
     import fs from 'node:fs';
-    import { harFromMessages } from ${JSON.stringify(path.resolve(__dirname, '../index.js'))};
+    import { harFromMessages } from ${JSON.stringify(new URL('../index.js', import.meta.url).href)};
     harFromMessages(JSON.parse(fs.readFileSync(${JSON.stringify(perflog('ryan.json'))}, 'utf8')));
   `;
   const result = spawnSync(
@@ -840,6 +840,31 @@ test('An iframe that is not attached does not create a page', t => {
     har.log.entries.map(e => e.pageref),
     ['page_1', 'page_1', 'page_1']
   );
+});
+
+test('Keeps JSON post data as text, like a HAR saved from Chrome', t => {
+  const text = '{"ids":[],"licenseKeywords":["DISimplifiedUX"],"a":{"b":1}}';
+  const har = harFromMessages([
+    { method: 'Page.frameStartedLoading', params: { frameId: 'F1' } },
+    requestWillBeSent('1', 'https://example.com/', 1, {
+      request: {
+        url: 'https://example.com/',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        postData: text,
+        initialPriority: 'High'
+      }
+    }),
+    responseReceived('1', cdpResponse(200, {}, 1)),
+    {
+      method: 'Network.loadingFinished',
+      params: { requestId: '1', timestamp: 3, encodedDataLength: 100 }
+    }
+  ]);
+  t.deepEqual(har.log.entries[0].request.postData, {
+    mimeType: 'application/json',
+    text
+  });
 });
 
 test('Allow multi page: a new main document in the root frame starts a new page', t => {
