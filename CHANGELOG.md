@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2.0.2 - 2026-12-29
+### Fixed
+* Set `_renderBlocking` only for requests of the page, not for requests in an iframe. A request in an iframe blocks only the iframe, so a video player or an ad in an iframe was reported as blocking the first render of the page [#179](https://github.com/sitespeedio/chrome-har/pull/179).
+
 ## 2.0.1 - 2026-12-12
 ### Fixed
 * Keep a JSON request body as text in `postData`, like a HAR saved from Chrome. Before, a JSON body was changed to name/value params, and data was lost: an empty array disappeared, an array became one param for each item, and a nested object became a value that is not a string. Now you can get the body that was sent from the HAR. URL-encoded forms still get params [#177](https://github.com/sitespeedio/chrome-har/pull/177).
