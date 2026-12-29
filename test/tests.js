@@ -817,7 +817,7 @@ test('Keeps the URL as Chrome sent it', async t => {
 test('Does not use deprecated Node.js APIs', t => {
   const script = `
     import fs from 'node:fs';
-    import { harFromMessages } from ${JSON.stringify(path.resolve(__dirname, '../index.js'))};
+    import { harFromMessages } from ${JSON.stringify(new URL('../index.js', import.meta.url).href)};
     harFromMessages(JSON.parse(fs.readFileSync(${JSON.stringify(perflog('ryan.json'))}, 'utf8')));
   `;
   const result = spawnSync(
@@ -876,5 +876,32 @@ test('Keeps JSON post data as text, like a HAR saved from Chrome', t => {
   t.deepEqual(har.log.entries[0].request.postData, {
     mimeType: 'application/json',
     text
+  });
+});
+
+test('Allow multi page: a new main document in the root frame starts a new page', t => {
+  const perflogPath = perflog('multi-page-navigation.json');
+  return parsePerflog(perflogPath, { allowMultiPage: true }).then(har => {
+    t.is(har.log.pages.length, 2);
+    t.is(har.log.pages[0].title, 'https://example.com/page1.html');
+    t.is(har.log.pages[1].title, 'https://example.com/page2.html');
+    const entriesByUrl = Object.fromEntries(
+      har.log.entries.map(e => [e.request.url, e.pageref])
+    );
+    // Late resources of the first document stay on the first page.
+    t.deepEqual(entriesByUrl, {
+      'https://example.com/page1.html': har.log.pages[0].id,
+      'https://example.com/image1.png': har.log.pages[0].id,
+      'https://example.com/late-image1.png': har.log.pages[0].id,
+      'https://example.com/page2.html': har.log.pages[1].id,
+      'https://example.com/image2.png': har.log.pages[1].id
+    });
+  });
+});
+
+test('Without allowMultiPage a new main document stays on the same page', t => {
+  const perflogPath = perflog('multi-page-navigation.json');
+  return parsePerflog(perflogPath).then(har => {
+    t.is(har.log.pages.length, 1);
   });
 });
