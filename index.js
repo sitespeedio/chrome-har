@@ -257,7 +257,12 @@ function createHarBuilder(options) {
           // matches `_renderBlocking === 'blocking'` to draw the orange ⊗
           // marker, so lowercase the value here; other variants ride along
           // verbatim-lowercased for any consumer that wants to inspect them.
-          if (params.renderBlockingBehavior) {
+          // A request in an iframe blocks the render of the iframe, not of
+          // the page
+          const isPageFrame =
+            pages.length === 0 ||
+            pages.some(page => page.__frameId === params.frameId);
+          if (params.renderBlockingBehavior && isPageFrame) {
             entry._renderBlocking = params.renderBlockingBehavior.toLowerCase();
           }
 
