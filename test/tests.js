@@ -135,12 +135,17 @@ test('Lifts CDP renderBlockingBehavior onto entries as `_renderBlocking`', t => 
   // `_renderBlocking === 'blocking'` (lowercase) to draw the orange ⊗
   // marker, so we assert the casing here too.
   const frameId = 'F1';
-  const baseMessages = (requestId, url, renderBlockingBehavior) => [
+  const baseMessages = (
+    requestId,
+    url,
+    renderBlockingBehavior,
+    requestFrameId = frameId
+  ) => [
     {
       method: 'Network.requestWillBeSent',
       params: {
         requestId,
-        frameId,
+        frameId: requestFrameId,
         loaderId: 'L1',
         documentURL: 'https://example.com/',
         request: {
@@ -196,7 +201,12 @@ test('Lifts CDP renderBlockingBehavior onto entries as `_renderBlocking`', t => 
       params: { frameId }
     },
     ...baseMessages('1', 'https://example.com/', 'Blocking'),
-    ...baseMessages('2', 'https://example.com/app.js', 'NonBlocking')
+    ...baseMessages('2', 'https://example.com/app.js', 'NonBlocking'),
+    {
+      method: 'Page.frameAttached',
+      params: { frameId: 'F2', parentFrameId: frameId }
+    },
+    ...baseMessages('3', 'https://ads.example.org/ad.js', 'Blocking', 'F2')
   ];
   const har = harFromMessages(messages);
   const byUrl = Object.fromEntries(
@@ -204,6 +214,8 @@ test('Lifts CDP renderBlockingBehavior onto entries as `_renderBlocking`', t => 
   );
   t.is(byUrl['https://example.com/']._renderBlocking, 'blocking');
   t.is(byUrl['https://example.com/app.js']._renderBlocking, 'nonblocking');
+  // A request in an iframe does not block the render of the page
+  t.false('_renderBlocking' in byUrl['https://ads.example.org/ad.js']);
 });
 
 test('Omits `_renderBlocking` when CDP did not report it', t => {
